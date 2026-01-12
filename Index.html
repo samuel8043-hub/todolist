@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>모던 할 일 관리 앱</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Lucide Icons (SVG 기반 아이콘 라이브러리) -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+        body { font-family: 'Inter', sans-serif; }
+        .todo-list-scroll::-webkit-scrollbar { width: 4px; }
+        .todo-list-scroll::-webkit-scrollbar-track { background: transparent; }
+        .todo-list-scroll::-webkit-scrollbar-thumb { background: #e2e8f0; border-radius: 10px; }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-900 min-h-screen flex items-center justify-center p-4">
+
+    <div id="app" class="w-full max-w-md bg-white rounded-3xl shadow-xl overflow-hidden border border-slate-100">
+        <!-- 헤더 섹션 -->
+        <div class="bg-indigo-600 p-8 text-white">
+            <div class="flex justify-between items-center mb-6">
+                <h1 class="text-2xl font-bold flex items-center gap-2">
+                    <i data-lucide="clipboard-list" class="w-7 h-7"></i>
+                    나의 할 일
+                </h1>
+                <span id="current-date" class="bg-white/20 px-3 py-1 rounded-full text-sm font-medium"></span>
+            </div>
+
+            <!-- 진행률 표시바 -->
+            <div class="space-y-2">
+                <div class="flex justify-between text-sm font-medium">
+                    <span>진행률</span>
+                    <span id="progress-text">0%</span>
+                </div>
+                <div class="w-full bg-indigo-400/30 h-2 rounded-full overflow-hidden">
+                    <div id="progress-bar" class="bg-white h-full transition-all duration-500 ease-out" style="width: 0%"></div>
+                </div>
+                <div id="status-counts" class="text-xs text-indigo-100 pt-1">
+                    총 0개 중 0개 완료
+                </div>
+            </div>
+        </div>
+
+        <!-- 할 일 목록 섹션 -->
+        <div class="p-6">
+            <!-- 입력창 -->
+            <form id="todo-form" class="flex gap-2 mb-6">
+                <input
+                    type="text"
+                    id="todo-input"
+                    placeholder="새로운 할 일을 입력하세요"
+                    class="flex-1 px-4 py-3 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all"
+                />
+                <button 
+                    type="submit"
+                    class="bg-indigo-600 hover:bg-indigo-700 text-white p-3 rounded-xl transition-colors shadow-lg shadow-indigo-200"
+                >
+                    <i data-lucide="plus" class="w-6 h-6"></i>
+                </button>
+            </form>
+
+            <!-- 리스트 -->
+            <div id="todo-list" class="space-y-3 max-h-[400px] overflow-y-auto pr-1 todo-list-scroll">
+                <!-- 할 일이 동적으로 추가됩니다 -->
+            </div>
+        </div>
+
+        <!-- 푸터 상태바 -->
+        <div class="px-8 py-4 bg-slate-50 border-t border-slate-100 flex justify-center items-center">
+           <p class="text-xs text-slate-500">
+             오늘도 보람찬 하루 되세요!
+           </p>
+        </div>
+    </div>
+
+    <script>
+        // 초기 데이터
+        let todos = [
+            { id: 1, text: '할 일 관리 앱 만들기', completed: true },
+            { id: 2, text: '운동하기', completed: false },
+            { id: 3, text: '독서하기', completed: false },
+        ];
+
+        const todoForm = document.getElementById('todo-form');
+        const todoInput = document.getElementById('todo-input');
+        const todoList = document.getElementById('todo-list');
+        const progressText = document.getElementById('progress-text');
+        const progressBar = document.getElementById('progress-bar');
+        const statusCounts = document.getElementById('status-counts');
+        const currentDateSpan = document.getElementById('current-date');
+
+        // 현재 날짜 표시
+        currentDateSpan.textContent = new Date().toLocaleDateString('ko-KR', { month: 'long', day: 'numeric' });
+
+        // UI 렌더링 함수
+        function render() {
+            todoList.innerHTML = '';
+            
+            if (todos.length === 0) {
+                todoList.innerHTML = `
+                    <div class="text-center py-10 text-slate-400 italic">
+                        할 일이 없습니다. 새로운 계획을 세워보세요!
+                    </div>
+                `;
+            } else {
+                todos.forEach(todo => {
+                    const todoItem = document.createElement('div');
+                    todoItem.className = `flex items-center gap-3 p-4 rounded-2xl border transition-all duration-300 ${
+                        todo.completed 
+                            ? 'bg-slate-50 border-slate-100 text-slate-400' 
+                            : 'bg-white border-slate-100 hover:border-indigo-100 hover:shadow-md'
+                    }`;
+                    
+                    todoItem.innerHTML = `
+                        <button onclick="toggleTodo(${todo.id})" class="transition-colors ${todo.completed ? 'text-indigo-500' : 'text-slate-300 hover:text-indigo-400'}">
+                            <i data-lucide="${todo.completed ? 'check-circle-2' : 'circle'}" class="w-6 h-6"></i>
+                        </button>
+                        <span class="flex-1 text-sm md:text-base font-medium break-all ${todo.completed ? 'line-through' : ''}">
+                            ${todo.text}
+                        </span>
+                        <button onclick="deleteTodo(${todo.id})" class="text-slate-300 hover:text-red-500 transition-colors p-1">
+                            <i data-lucide="trash-2" class="w-5 h-5"></i>
+                        </button>
+                    `;
+                    todoList.appendChild(todoItem);
+                });
+            }
+
+            updateProgress();
+            lucide.createIcons(); // 새 아이콘 렌더링
+        }
+
+        // 진행도 업데이트
+        function updateProgress() {
+            const total = todos.length;
+            const completed = todos.filter(t => t.completed).length;
+            const percentage = total === 0 ? 0 : Math.round((completed / total) * 100);
+
+            progressText.textContent = `${percentage}%`;
+            progressBar.style.width = `${percentage}%`;
+            statusCounts.textContent = `총 ${total}개 중 ${completed}개 완료`;
+        }
+
+        // 할 일 추가
+        todoForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const text = todoInput.value.trim();
+            if (!text) return;
+
+            todos.push({
+                id: Date.now(),
+                text: text,
+                completed: false
+            });
+
+            todoInput.value = '';
+            render();
+        });
+
+        // 완료 상태 변경
+        window.toggleTodo = (id) => {
+            todos = todos.map(todo => 
+                todo.id === id ? { ...todo, completed: !todo.completed } : todo
+            );
+            render();
+        };
+
+        // 삭제
+        window.deleteTodo = (id) => {
+            todos = todos.filter(todo => todo.id !== id);
+            render();
+        };
+
+        // 초기 실행
+        render();
+    </script>
+</body>
+</html>
